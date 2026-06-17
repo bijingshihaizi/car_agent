@@ -1,0 +1,54 @@
+version: '3.8'
+
+services:
+  # ========== FastAPI 服务 ==========
+  api:
+    build: .
+    container_name: car-agent-api
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./.env:/app/.env
+    environment:
+      - DATABASE_URL=sqlite:///./data/car_agent.db
+      - AGNES_API_KEY=${AGNES_API_KEY}
+    restart: unless-stopped
+    depends_on:
+      chromadb:
+        condition: service_started
+
+  # ========== ChromaDB 向量数据库（可选，开发用本地模式即可） ==========
+  chromadb:
+    image: chromadb/chroma:latest
+    container_name: car-agent-chroma
+    ports:
+      - "8001:8000"
+    volumes:
+      - ./data/chroma:/chroma/chroma
+    environment:
+      - IS_PERSISTENT=TRUE
+    restart: unless-stopped
+
+  # ========== Redis（后续异步任务用） ==========
+  redis:
+    image: redis:7-alpine
+    container_name: car-agent-redis
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+
+  # ========== PostgreSQL（生产环境切换用） ==========
+  # postgres:
+  #   image: postgres:16-alpine
+  #   container_name: car-agent-db
+  #   ports:
+  #     - "5432:5432"
+  #   environment:
+  #     POSTGRES_USER: postgres
+  #     POSTGRES_PASSWORD: postgres
+  #     POSTGRES_DB: car_agent
+  #   volumes:
+  #     - ./data/postgres:/var/lib/postgresql/data
+  #   restart: unless-stopped
